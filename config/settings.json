@@ -1,0 +1,45 @@
+{
+    "application": {
+        "first_launch": true,
+        "check_updates": true,
+        "start_fullscreen": false,
+        "restore_session": true,
+        "language": "en"
+    },
+    "Theme": {
+        "mode": "dark",
+        "accent": "#00D9FF",
+        "animations": true,
+        "blur": true,
+        "fps": 60
+    },
+    "voice": {
+        "enabled": true,
+        "wake_word": "friday",
+        "voice_name": "default",
+        "volume": 100,
+        "speed": 1.0
+    },
+    "ai": {
+        "provider": "ollama",
+        "model": "llama3",
+        "temperature": 0.7,
+        "memory": true,
+        "internet": true
+    },
+    "vscode": {
+        "path": "",
+        "auto_open": true
+    },
+    "terminal": {
+        "shell": "zsh",
+        "auto_clear": false
+    },
+    "window": {
+        "width": 1700,
+        "height": 950,
+        "x": 100,
+        "y": 100,
+        "maximized": false
+    }
+}
