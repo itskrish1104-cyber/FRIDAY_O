@@ -12,9 +12,10 @@ from __future__ import annotations
 
 from core.constants.actions import Action
 from core.models.intent import Intent
-from core.parser.entity_extractor import EntityExtractor
+
 from core.parser.normalizer import TextNormalizer
 from core.parser.keyword_matcher import KeywordMatcher
+from core.parser.entity_extractor import EntityExtractor
 
 
 class IntentParser:
@@ -26,9 +27,10 @@ class IntentParser:
     def __init__(self):
 
         self.normalizer = TextNormalizer()
+
         self.matcher = KeywordMatcher()
+
         self.extractor = EntityExtractor()
-        self.context = ContextResolver()
 
     ###########################################################################
     # Parse
@@ -69,12 +71,13 @@ class IntentParser:
         ):
 
             target = ""
+            parameters = {}
 
             if len(words) > 1:
 
                 target, parameters = self.extractor.extract(
-    " ".join(words[1:])
-)
+                    " ".join(words[1:])
+                )
 
             return Intent(
                 raw_input=raw_input,
@@ -95,8 +98,6 @@ class IntentParser:
 
                 item_type = "file"
 
-            target = ""
-
             target, parameters = self.extractor.extract(text)
 
             parameters["type"] = item_type
@@ -105,9 +106,7 @@ class IntentParser:
                 raw_input=raw_input,
                 action=Action.CREATE,
                 target=target,
-                parameters={
-                    "type": item_type,
-                },
+                parameters=parameters,
             )
 
         #######################################################################

@@ -3,29 +3,36 @@
 
 FRIDAY OS
 
-Data Hub
+File: data_hub.py
 
-Central live data manager.
+Purpose:
+Central live data repository.
+
+All services update the DataHub.
+
+The UI and AI only READ from the DataHub.
 
 ===============================================================================
 """
 
 from __future__ import annotations
 
-from PySide6.QtCore import QObject, Signal, QTimer
+from threading import RLock
+from typing import Any
 
-from core.monitor.system_monitor import SystemMonitor
-from core.monitor.activity_monitor import ActivityMonitor
-from core.state.system_state import SystemState
+from core.event_bus import event_bus
 
 
-class DataHub(QObject):
+class DataHub:
 
-    ###########################################################################
-    # Signals
-    ###########################################################################
+    """
+    Central data repository.
 
-    updated = Signal(SystemState)
+    Services write.
+
+    UI reads.
+
+    """
 
     ###########################################################################
     # Constructor
@@ -33,86 +40,147 @@ class DataHub(QObject):
 
     def __init__(self):
 
-        super().__init__()
+        self._data: dict[str, Any] = {}
 
-        self.state = SystemState()
+        self._lock = RLock()
 
-        self.system = SystemMonitor()
+    ###########################################################################
+    # Set
+    ###########################################################################
 
-        self.activity = ActivityMonitor()
+    def set(
+
+        self,
+
+        key: str,
+
+        value: Any,
+
+    ) -> None:
+
+        with self._lock:
+
+            previous = self._data.get(key)
+
+            if previous == value:
+
+                return
+
+            self._data[key] = value
 
         ###############################################################
 
-        self.timer = QTimer()
+        event_bus.publish(
 
-        self.timer.timeout.connect(
+            f"{key}.changed",
 
-            self.update
-
-        )
-
-        self.timer.start(
-
-            1000
+            value,
 
         )
+
+    ###########################################################################
+    # Get
+    ###########################################################################
+
+    def get(
+
+        self,
+
+        key: str,
+
+        default: Any = None,
+
+    ) -> Any:
+
+        with self._lock:
+
+            return self._data.get(
+
+                key,
+
+                default,
+
+            )
 
     ###########################################################################
     # Update
     ###########################################################################
 
-    def update(self):
+    def update(
 
-        ###############################################################
-        # System
-        ###############################################################
+        self,
 
-        system = self.system.update()
+        values: dict[str, Any],
 
-        self.state.cpu = system["cpu"]
+    ) -> None:
 
-        self.state.disk = system["disk"]
+        for key, value in values.items():
 
-        self.state.memory.percent = system["ram_percent"]
+            self.set(
 
-        self.state.memory.used = system["ram_used"]
+                key,
 
-        self.state.memory.total = system["ram_total"]
+                value,
 
-        self.state.network.upload = system["upload"]
+            )
 
-        self.state.network.download = system["download"]
+    ###########################################################################
+    # Exists
+    ###########################################################################
 
-        self.state.battery.percent = system["battery"]
+    def exists(
 
-        self.state.battery.charging = system["charging"]
+        self,
 
-        ###############################################################
-        # Activity
-        ###############################################################
+        key: str,
 
-        activity = self.activity.update()
+    ) -> bool:
 
-        self.state.activity.active_app = activity.get(
+        with self._lock:
 
-            "active_app",
+            return key in self._data
 
-            "Unknown",
+    ###########################################################################
+    # Remove
+    ###########################################################################
 
-        )
+    def remove(
 
-        self.state.activity.active_window = activity.get(
+        self,
 
-            "active_window",
+        key: str,
 
-            "",
+    ) -> None:
 
-        )
+        with self._lock:
 
-        ###############################################################
+            if key in self._data:
 
-        self.updated.emit(
+                del self._data[key]
 
-            self.state
+    ###########################################################################
+    # Clear
+    ###########################################################################
 
-        )
+    def clear(self):
+
+        with self._lock:
+
+            self._data.clear()
+
+    ###########################################################################
+    # Snapshot
+    ###########################################################################
+
+    def snapshot(self) -> dict[str, Any]:
+
+        with self._lock:
+
+            return dict(self._data)
+
+
+###############################################################################
+# Singleton
+###############################################################################
+
+data_hub = DataHub()

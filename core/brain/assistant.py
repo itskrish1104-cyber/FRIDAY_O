@@ -19,7 +19,13 @@ from core.brain.registry import Registry
 from core.brain.response import ResponseBuilder
 from core.brain.context import ContextManager
 
+from core.pipeline.ai_pipeline import AIPipeline
+
 from core.memory.memory_service import MemoryService
+
+from core.router.router import AIRouter
+
+from core.ai.ai_manager import AIManager
 
 from core.controllers.app_controller import AppController
 from core.controllers.browser_controller import BrowserController
@@ -29,7 +35,7 @@ from core.tasks.task_engine import TaskEngine
 
 from core.constants.controllers import Controller
 
-from core.events.event import Event
+from core.events.events import Event
 from core.events.event_bus import EventBus
 
 
@@ -54,17 +60,25 @@ class Assistant:
 
         self.events = EventBus()
 
+        self.router = AIRouter()
+
         self.parser = Parser()
 
         self.planner = Planner()
 
         self.task_engine = TaskEngine()
 
+        self.ai = AIManager()
+
         self.executor = Executor(
             self.registry
         )
 
         self.response = ResponseBuilder()
+
+        self.ai_pipeline = AIPipeline(
+          self.executor
+)
 
         self._register_controllers()
 
@@ -117,6 +131,30 @@ class Assistant:
                 }
             )
         )
+
+        #######################################################################
+        # Route Request
+        #######################################################################
+
+        decision = self.router.route(text)
+
+        #######################################################################
+        # AI Request
+        #######################################################################
+
+        if decision.use_ai:
+
+         results = self.ai_pipeline.execute(text)
+
+         if not results:
+
+           return "I couldn't execute that request."
+
+         response = self.response.build(
+        results[-1]
+    )
+
+         return response
 
         #######################################################################
         # Parse
@@ -180,7 +218,7 @@ class Assistant:
         )
 
         #######################################################################
-        # Execute
+        # Execute Tasks
         #######################################################################
 
         results = []

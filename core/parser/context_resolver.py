@@ -16,14 +16,13 @@ from core.models.intent import Intent
 class ContextResolver:
 
     """
-    Resolves references such as:
+    Resolves contextual references such as:
 
         it
         there
-        here
+        same place
         that folder
         that file
-        same place
     """
 
     ###########################################################################
@@ -33,9 +32,7 @@ class ContextResolver:
     def __init__(self):
 
         self.last_folder = None
-
         self.last_file = None
-
         self.last_location = None
 
     ###########################################################################
@@ -45,7 +42,7 @@ class ContextResolver:
     def update(
         self,
         intent: Intent,
-    ):
+    ) -> None:
 
         item_type = intent.parameters.get("type")
 
@@ -60,7 +57,7 @@ class ContextResolver:
             self.last_file = intent.target
 
     ###########################################################################
-    # Resolve
+    # Resolve Intent
     ###########################################################################
 
     def resolve(
@@ -68,27 +65,38 @@ class ContextResolver:
         intent: Intent,
     ) -> Intent:
 
-        location = intent.parameters.get("location")
+        target = intent.target.lower()
 
-        if location in (
-            "it",
-            "there",
-            "same place",
-            "that folder",
-        ):
+        if target in ("it", "that folder"):
 
             if self.last_folder:
 
+                intent.target = self.last_folder
+
+        elif target == "that file":
+
+            if self.last_file:
+
+                intent.target = self.last_file
+
+        location = intent.parameters.get("location")
+
+        if isinstance(location, str):
+
+            location = location.lower()
+
+            if location in (
+
+                "there",
+
+                "same place",
+
+                "it",
+
+            ):
+
                 if self.last_location:
 
-                    location = (
-                        f"{self.last_location}/{self.last_folder}"
-                    )
-
-                else:
-
-                    location = self.last_folder
-
-                intent.parameters["location"] = location
+                    intent.parameters["location"] = self.last_location
 
         return intent
